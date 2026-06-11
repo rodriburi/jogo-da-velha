@@ -20,8 +20,15 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Evita que girar o celular/tablet aumente o texto sozinho */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   min-height: 100vh;
+  min-height: 100dvh; /* altura correta em navegadores de celular */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -29,6 +36,11 @@ body {
   color: var(--text);
   background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 50%, #312e81 100%);
   background-attachment: fixed;
+  /* Respeita o notch/bordas arredondadas de iPhones e tablets */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Remove o flash azul/cinza ao tocar em botões no Android e iOS */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* ===== Container ===== */
@@ -36,12 +48,20 @@ body {
   width: min(92vw, 420px);
   padding: 32px 28px;
   text-align: center;
-  background: var(--surface);
+  /* Fundo sólido para navegadores antigos sem suporte a blur */
+  background: rgba(30, 41, 59, 0.85);
   border: 1px solid var(--border);
   border-radius: 24px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+/* Efeito de vidro só onde o navegador suporta */
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .container {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 }
 
 h1 {
@@ -110,6 +130,8 @@ h1 {
 
 .cell {
   aspect-ratio: 1;
+  /* Fallback para navegadores sem aspect-ratio */
+  min-height: 90px;
   font-size: clamp(2.2rem, 10vw, 3rem);
   font-weight: 700;
   font-family: inherit;
@@ -118,12 +140,25 @@ h1 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
+  /* Toque responde na hora, sem esperar o duplo-toque de zoom */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
-.cell:hover:not(:disabled) {
+/* Hover só em dispositivos com mouse — evita célula "presa" no estado
+   de hover após o toque em celulares e tablets */
+@media (hover: hover) {
+  .cell:hover:not(:disabled) {
+    background: var(--surface-hover);
+    transform: translateY(-2px);
+  }
+}
+
+.cell:active:not(:disabled) {
   background: var(--surface-hover);
-  transform: translateY(-2px);
+  transform: scale(0.96);
 }
 
 .cell:disabled {
@@ -163,6 +198,9 @@ h1 {
 }
 
 .btn {
+  /* Altura mínima recomendada para alvos de toque (44px) */
+  min-height: 44px;
+  touch-action: manipulation;
   padding: 12px 22px;
   font-size: 0.9rem;
   font-weight: 600;
@@ -174,8 +212,10 @@ h1 {
   transition: transform 0.15s ease, filter 0.2s ease;
 }
 
-.btn:hover { transform: translateY(-2px); filter: brightness(1.15); }
-.btn:active { transform: translateY(0); }
+@media (hover: hover) {
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.15); }
+}
+.btn:active { transform: translateY(0); filter: brightness(1.15); }
 
 .btn-primary {
   color: #0f172a;
